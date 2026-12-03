@@ -101,7 +101,8 @@ The backend expects these environment variables:
 | `PORT` | API port (defaults to `5000` in the deployment configuration) |
 | `MONGODB_URI` | MongoDB connection string |
 | `JWT_SECRET` | Secret used to sign JSON Web Tokens |
-| `JWT_EXPIRES_IN` | Token lifetime |
+| `JWT_EXPIRES_IN` | Token lifetime (defaults to `1d`) |
+| `CLIENT_ORIGIN` | Comma-separated frontend origins allowed by Express and Socket.IO CORS |
 
 Use `.env.example` as a template. Keep real values only in your local environment or deployment provider's secret settings.
 
