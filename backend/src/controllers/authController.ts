@@ -7,7 +7,7 @@ import { generateToken } from '../utils/generateToken';
 // @access  Public
 export const registerUser = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { name, email, password, role, branch, semester } = req.body;
+    const { name, email, password, branch, semester } = req.body;
 
     const userExists = await User.findOne({ email });
 
@@ -20,7 +20,7 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
       name,
       email,
       password,
-      role: role || 'student',
+      role: 'student',
       branch,
       semester,
     });
