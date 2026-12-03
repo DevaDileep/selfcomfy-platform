@@ -19,7 +19,7 @@ jobs:
           node-version: "22"
       - name: Install backend dependencies
         working-directory: backend
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Audit backend dependencies
         working-directory: backend
         run: |
