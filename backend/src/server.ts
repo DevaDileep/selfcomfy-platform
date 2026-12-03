@@ -8,23 +8,27 @@ import quizRoutes from './routes/quizRoutes';
 
 dotenv.config();
 
-const PORT = process.env.PORT || 5000;
+const PORT = Number(process.env.PORT) || 5000;
 
-// Routes
 app.use('/api/subjects', subjectRoutes);
 app.use('/api/quizzes', quizRoutes);
 
-// Connect to Database
-connectDB();
-
 const server = http.createServer(app);
 
-// Initialize Socket.io (Will not work on Vercel, but safe to initialize)
+const allowedOrigins = (
+  process.env.CLIENT_ORIGIN ??
+  'http://localhost:5173,http://127.0.0.1:5173'
+)
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 const io = new Server(server, {
   cors: {
-    origin: '*',
-    methods: ['GET', 'POST']
-  }
+    origin: allowedOrigins,
+    methods: ['GET', 'POST'],
+    credentials: true,
+  },
 });
 
 io.on('connection', (socket) => {
@@ -34,11 +38,23 @@ io.on('connection', (socket) => {
   });
 });
 
-// Only listen locally, Vercel will handle requests directly to the exported app
-if (process.env.NODE_ENV !== 'production' && !process.env.VERCEL) {
-  server.listen(PORT, () => {
-    console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
-  });
+async function startServer(): Promise<void> {
+  try {
+    await connectDB();
+
+    // Vercel serves the exported Express app as a serverless function.
+    // Render and local environments need a listening HTTP server.
+    if (!process.env.VERCEL) {
+      server.listen(PORT, () => {
+        console.log(`SelfComfy API running on port ${PORT}`);
+      });
+    }
+  } catch (error) {
+    console.error('Unable to start the API:', error);
+    process.exit(1);
+  }
 }
+
+void startServer();
 
 export default app;

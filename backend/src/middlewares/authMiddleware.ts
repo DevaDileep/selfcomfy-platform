@@ -8,36 +8,41 @@ interface JwtPayload {
 }
 
 export const protect = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-  let token;
+  const authorization = req.headers.authorization;
+  const [scheme, token] = authorization?.split(' ') ?? [];
 
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    try {
-      token = req.headers.authorization.split(' ')[1];
+  if (scheme !== 'Bearer' || !token) {
+    res.status(401).json({ message: 'Not authorized, valid Bearer token required' });
+    return;
+  }
 
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback_secret') as JwtPayload;
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    res.status(500).json({ message: 'Authentication is not configured on the server' });
+    return;
+  }
 
-      const user = await User.findById(decoded.id).select('-password');
-      if (!user) {
-        res.status(401).json({ message: 'Not authorized, user not found' });
-        return;
-      }
+  try {
+    const decoded = jwt.verify(token, secret) as JwtPayload;
+    const user = await User.findById(decoded.id).select('-password');
 
-      (req as any).user = user;
-      next();
-    } catch (error) {
-      console.error(error);
-      res.status(401).json({ message: 'Not authorized, token failed' });
+    if (!user) {
+      res.status(401).json({ message: 'Not authorized, user not found' });
+      return;
     }
-  } else {
-    res.status(401).json({ message: 'Not authorized, no token' });
+
+    (req as Request & { user?: unknown }).user = user;
+    next();
+  } catch {
+    res.status(401).json({ message: 'Not authorized, token failed' });
   }
 };
 
 export const admin = (req: Request, res: Response, next: NextFunction): void => {
-  const user = (req as any).user;
-  if (user && user.role === 'admin') {
+  const user = (req as Request & { user?: { role?: string } }).user;
+  if (user?.role === 'admin') {
     next();
-  } else {
-    res.status(403).json({ message: 'Not authorized as an admin' });
+    return;
   }
+  res.status(403).json({ message: 'Not authorized as an admin' });
 };
