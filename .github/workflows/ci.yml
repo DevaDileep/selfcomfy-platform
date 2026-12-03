@@ -19,12 +19,15 @@ jobs:
           node-version: "22"
       - name: Install backend dependencies
         working-directory: backend
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Audit backend dependencies
         working-directory: backend
         run: |
           npm audit --json > npm-audit.json || true
           node -e "const a=require('./npm-audit.json'); const v=a.vulnerabilities||{}; console.log(JSON.stringify(Object.entries(v).map(([name,item])=>({name,severity:item.severity,isDirect:item.isDirect,range:item.range,fixAvailable:item.fixAvailable})), null, 2))"
+      - name: Enforce backend dependency security
+        working-directory: backend
+        run: npm audit --audit-level=high
       - name: Compile backend
         working-directory: backend
         run: npm run build
